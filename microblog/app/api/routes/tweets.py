@@ -22,7 +22,7 @@ router = APIRouter(prefix="/tweets", tags=["tweets"])
 
 @router.post(
     "",
-    response_model=TweetCreateResponse,
+    response_model=TweetOut,
     status_code=status.HTTP_201_CREATED,
 )
 def post_tweet(
@@ -37,11 +37,16 @@ def post_tweet(
         media_ids=tweet_in.tweet_media_ids,
     )
 
-    return {
-        "result": True,
-        "tweet_id": tweet.id,
-    }
-
+    return TweetOut(
+        id=tweet.id,
+        content=tweet.content,
+        attachments=[
+            f"http://localhost:8000{m.file_url}"
+            for m in tweet.media
+        ],
+        author=TweetAuthor(id=tweet.author.id, name=tweet.author.name),
+        likes=[TweetLikeUser(user_id=u.id, name=u.name) for u in tweet.likes],
+    )
 
 @router.delete(
     "/{tweet_id}",
@@ -84,31 +89,25 @@ def unlike_tweet(
 
 
 @router.get("", response_model=TweetFeedResponse)
-def get_tweets(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    try:
-        tweets = get_feed(db, user)
-        return TweetFeedResponse(
-            tweets=[
-                TweetOut(
-                    id=t.id,
-                    content=t.content,
-                    attachments=[m.file_url for m in t.media],
-                    author=TweetAuthor(id=t.author.id, name=t.author.name),
-                    likes=[TweetLikeUser(user_id=u.id, name=u.name) for u in t.likes],
+def get_tweets(
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user)
+):
+    tweets = get_feed(db=db, user=user)
+
+    return TweetFeedResponse(
+        tweets=[
+            TweetOut(
+                id=t.id,
+                content=t.content,
+                attachments=[
+                    f"http://localhost:8000{m.file_url}"
+                    for m in t.media
+                ],
+                author=TweetAuthor(id=t.author.id, name=t.author.name),
+                likes=[TweetLikeUser(user_id=u.id, name=u.name) for u in t.likes],
                 )
                 for t in tweets
-            ]
-        )
-    except Exception:
-        return TweetFeedResponse(
-            tweets=[
-                TweetOut(
-                    id=1,
-                    content="Это тестовый твит",
-                    attachments=[],
-                    author=TweetAuthor(id=1, name="Angelina"),
-                    likes=[]
-                )
             ]
         )
 
@@ -128,7 +127,10 @@ def feed(
             TweetOut(
                 id=t.id,
                 content=t.content,
-                attachments=[m.file_url for m in t.media],  
+                attachments=[
+                    f"http://localhost:8000{m.file_url}"
+                    for m in t.media
+                ],  
                 author=TweetAuthor(id=t.author.id, name=t.author.name),
                 likes=[TweetLikeUser(user_id=u.id, name=u.name) for u in t.likes],
             )

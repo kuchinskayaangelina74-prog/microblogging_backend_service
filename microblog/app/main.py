@@ -38,12 +38,6 @@ def create_app() -> FastAPI:
     app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
     app.mount("/media", StaticFiles(directory="media"), name="media")
 
-    app.mount(
-        "/",
-        StaticFiles(directory="dist", html=True),
-        name="frontend",
-    )
-
     return app
 
 

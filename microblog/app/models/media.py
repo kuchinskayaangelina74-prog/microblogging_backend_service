@@ -1,8 +1,10 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import String, Integer, ForeignKey, Table, Column
 from app.db.base import Base
-from app.models.tweet import Tweet
+from typing import TYPE_CHECKING
 
+if TYPE_CHECKING:
+    from app.models.tweet import Tweet
 
 tweet_media = Table(
     "tweet_media",
@@ -18,12 +20,10 @@ class Media(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     file_path: Mapped[str] = mapped_column("filename", String, nullable=False)
 
-    tweet_id: Mapped[int | None] = mapped_column(
-        ForeignKey("tweets.id", ondelete="SET NULL"),
-        nullable=True,
+    tweets: Mapped[list["Tweet"]] = relationship(
+        secondary=tweet_media,
+        back_populates="media",
     )
-
-    tweet = relationship("Tweet", back_populates="media")
 
     @property
     def file_url(self) -> str:

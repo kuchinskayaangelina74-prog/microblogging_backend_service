@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 from sqlalchemy import ForeignKey, String, DateTime, Table, Column, Integer
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from app.models.media import tweet_media
 
 from app.db.base import Base
 
@@ -35,8 +36,8 @@ class Tweet(Base):
     author: Mapped["User"] = relationship(back_populates="tweets")
 
     media: Mapped[list["Media"]] = relationship(
-        back_populates="tweet",
-        cascade="all, delete-orphan",
+        secondary=tweet_media,
+        back_populates="tweets",
     )
 
     likes: Mapped[list["User"]] = relationship(

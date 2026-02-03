@@ -27,9 +27,7 @@ def create_tweet(
             .filter(Media.id.in_(media_ids))
             .all()
         )
-
-        for media in media_files:
-            media.tweet_id = tweet.id
+        tweet.media.extend(media_files)
 
     db.commit()
     db.refresh(tweet)

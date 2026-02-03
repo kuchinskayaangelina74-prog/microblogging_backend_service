@@ -25,10 +25,18 @@ services:
       - "8000:8000"
     volumes:
       - .:/app
-      
     restart: always
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    command: /entrypoint.sh
 
+  frontend:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    container_name: microblog_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - api
 
 volumes:
   postgres_data:

@@ -1,4 +1,4 @@
-from sqlalchemy import func, desc
+from sqlalchemy import func, desc, or_
 from sqlalchemy.orm import Session
 
 from app.models.tweet import Tweet
@@ -13,18 +13,21 @@ def get_feed(
     db: Session,
     user: User,
 ):
-    like_count = func.count(Like.id)
+    following_ids = (
+        db.query(Follow.following_id)
+        .filter(Follow.follower_id == user.id)
+        .subquery()
+    )
 
     tweets = (
         db.query(Tweet)
-        .join(
-            Follow,
-            Follow.following_id == Tweet.author_id,
+        .filter(
+            or_(
+                Tweet.author_id == user.id,
+                Tweet.author_id.in_(following_ids)
+            )
         )
-        .outerjoin(Like, Like.tweet_id == Tweet.id)
-        .filter(Follow.follower_id == user.id)
-        .group_by(Tweet.id)
-        .order_by(desc(like_count))
+        .order_by(desc(Tweet.created_at))
         .all()
     )
 
